@@ -1,7 +1,6 @@
 {
   "compilerOptions": {
     "declaration": true,
-    "downlevelIteration": false,
     "esModuleInterop": true,
     "exactOptionalPropertyTypes": true,
     "extendedDiagnostics": false,
@@ -18,6 +17,7 @@
     "outDir": "./lib",
     "preserveConstEnums": true,
     "removeComments": true,
+    "rootDir": "./src",
     "skipLibCheck": false,
     "sourceMap": true,
     "strict": true,

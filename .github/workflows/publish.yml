@@ -19,7 +19,7 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           cache: npm
-      - run: npm install --global npm@11.21.1
+      - run: npm install --global npm@12.2.3
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
