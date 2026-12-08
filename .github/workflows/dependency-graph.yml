@@ -1,0 +1,80 @@
+name: Dependency Graph
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - .github/workflows/dependency-graph.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dependency-graph-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --global npm@12.2.3
+      - name: Resolve all locked dependencies, including optional platforms
+        run: npm sbom --package-lock-only --sbom-format=cyclonedx > dependency-sbom.json
+      - name: Submit the resolved dependency graph
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const sbom = JSON.parse(fs.readFileSync('dependency-sbom.json', 'utf8'));
+            const root = sbom.metadata.component['bom-ref'];
+            const edges = new Map(sbom.dependencies.map(item => [item.ref, item.dependsOn]));
+            const direct = new Set(edges.get(root));
+            const components = sbom.components.filter(item => item['bom-ref'] !== root);
+            const purls = new Map(components.map(item => [item['bom-ref'], item.purl]));
+            const resolved = {};
+            for (const component of components) {
+              const ref = component['bom-ref'];
+              if (!component.purl) throw new Error(`Missing package URL: ${ref}`);
+              const dependencies = (edges.get(ref) ?? []).map(child => {
+                if (!purls.has(child)) throw new Error(`Unresolved dependency: ${child}`);
+                return purls.get(child);
+              });
+              resolved[component.purl] = {
+                package_url: component.purl,
+                relationship: direct.has(ref) ? 'direct' : 'indirect',
+                scope: component.properties?.some(item =>
+                  item.name === 'cdx:npm:package:development' && item.value === 'true'
+                ) ? 'development' : 'runtime',
+                dependencies,
+              };
+            }
+            await github.rest.dependencyGraph.createRepositorySnapshot({
+              ...context.repo,
+              version: 0,
+              sha: context.sha,
+              ref: context.ref,
+              job: {
+                id: process.env.GITHUB_RUN_ID,
+                correlator: 'npm-lockfile',
+              },
+              detector: {
+                name: 'npm-lockfile-sbom',
+                version: '1.0.0',
+                url: `https://github.com/${context.repo.owner}/${context.repo.repo}/blob/${context.sha}/.github/workflows/dependency-graph.yml`,
+              },
+              scanned: new Date().toISOString(),
+              manifests: {
+                'package-lock.json': {
+                  name: 'package-lock.json',
+                  file: { source_location: 'package-lock.json' },
+                  resolved,
+                },
+              },
+            });

@@ -22,6 +22,10 @@ built-in Node.js test runner. The published library has no runtime dependencies.
 The `cross-spawn` override requires version 7.1.2 or a later compatible 7.x release
 in the development toolchain, preventing resolution to versions affected by
 [GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh).
+The Dependency Graph workflow submits the complete lockfile dependency graph to
+GitHub after manifest or lockfile changes, including development dependencies and
+optional packages for other platforms. It can also be run manually to refresh
+stale Dependabot data.
 
 Runtime support for published packages remains **Node.js >= 17.0** because the library depends on `structuredClone`.
 Development and CI now target **Node.js 20.19+**, which is the minimum version required by the current ESLint 10 toolchain.
