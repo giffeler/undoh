@@ -51,6 +51,9 @@
   "engines": {
     "node": ">=17.0.0"
   },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",

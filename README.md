@@ -19,6 +19,10 @@ Builds, type checks, and test compilation use TypeScript 7 via the
 Microsoft's `@typescript/typescript6` compatibility package. Tests run with the
 built-in Node.js test runner. The published library has no runtime dependencies.
 
+The `cross-spawn` override requires version 7.1.2 or a later compatible 7.x release
+in the development toolchain, preventing resolution to versions affected by
+[GHSA-m6qr-m48x-3xhh](https://github.com/advisories/GHSA-m6qr-m48x-3xhh).
+
 Runtime support for published packages remains **Node.js >= 17.0** because the library depends on `structuredClone`.
 Development and CI now target **Node.js 20.19+**, which is the minimum version required by the current ESLint 10 toolchain.
 Publishing uses Node.js 24 and npm 12.2.3 for
